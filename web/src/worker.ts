@@ -75,7 +75,7 @@ scope.onmessage = async ({ data: request }) => {
       const decodeMs = performance.now() - started;
       scope.postMessage({ type: 'photo', id: request.id, result: await pipeline.analyzePhoto(image), decodeMs });
     } else {
-      const result = await pipeline.analyzeFrame(rasterOf(request.bitmap), request.previous, request.point);
+      const result = await pipeline.analyzeFrame(rasterOf(request.bitmap), request.previous, request.point, request.track);
       scope.postMessage({ type: 'frame', id: request.id, result });
     }
   } catch (error) {

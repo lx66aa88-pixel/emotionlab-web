@@ -9,6 +9,9 @@ Live demo: https://lx66aa88-pixel.github.io/emotionlab-web/
   class probabilities per face.
 - **Live**: samples the camera at up to 960 px, follows one face across frames (IoU ≥ 0.15,
   click to switch), skips blurry or dark crops, and smooths probabilities (EMA, α = 0.45).
+  While a face is followed, each frame searches only a small window around it; the full
+  dual-scale scan runs on a click, when the face is lost, and every 0.5–2 s (about 65 ms
+  per frame instead of 105 ms on an M1 Pro at 640×480).
 
 ## Run
 
@@ -54,7 +57,7 @@ Pillow decode JPEG differently.
 | `src/lib/raster.ts` | Pillow-exact grayscale, LANCZOS, square crop, quality gate |
 | `src/lib/yunet.ts` | YuNet blob, decoding, NMS |
 | `src/lib/pipeline.ts` | detect → crop → classify, photo and frame analysis |
-| `src/lib/live.ts` | target selection, smoothing |
+| `src/lib/live.ts` | target selection, tracking window, smoothing |
 | `src/worker.ts` | ONNX Runtime and the models, off the main thread |
 | `src/components/` | photo and live panels, probability bars, input preview |
 

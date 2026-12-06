@@ -1,8 +1,184 @@
-// LIVE helpers ported from backend/services/frame_analysis.py and frontend live/session.js.
+// LIVE helpers ported from backend/services/frame_analysis.py and frontend live/session.js,
+// plus the tracking window that keeps the camera loop fast (not part of the backend).
 // Tracking is spatial continuity between frames, not identity recognition.
+import type { Raster } from './raster.ts';
 
 export const SMOOTHING_ALPHA = 0.45;
 export const MIN_TRACK_IOU = 0.15;
+
+// ---- Tracking window ---------------------------------------------------------------------
+// While a face is followed, the next frame is searched only in a square around its last box,
+// scaled so the face is about TRACK_FACE px tall: one small YuNet pass (~3 ms) instead of the
+// full dual-scale scan (~45 ms at 640x480). The full scan still runs whenever the target is
+// missing, on a click, and every RESCAN_MS so the other faces' boxes stay current.
+
+/** Window side as a multiple of the face box's longer side (0.75 face of room each way). */
+export const TRACK_WINDOW = 2.5;
+/** Face size the window is scaled down to; YuNet needs about 28 px at its 0.9 threshold. */
+export const TRACK_FACE = 64;
+/** Full-frame rescan interval when the target was alone in the last full scan... */
+export const RESCAN_MS = 2000;
+/** ...and when other faces were in view (their boxes are drawn from that scan). */
+export const RESCAN_CROWD_MS = 500;
+
+export interface TrackWindow {
+  /** Integer pixel bounds inside the image. */
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** Size the window is resampled to before detection. */
+  outWidth: number;
+  outHeight: number;
+}
+
+/** Square around the normalized box, clipped to the image; null for an empty box. */
+export function trackWindow(previous: readonly number[], width: number, height: number): TrackWindow | null {
+  const [nx, ny, nw, nh] = previous;
+  const size = Math.max(nw * width, nh * height);
+  if (!(size > 0) || !Number.isFinite(nx + ny)) return null;
+  const cx = (nx + nw / 2) * width;
+  const cy = (ny + nh / 2) * height;
+  const half = (TRACK_WINDOW * size) / 2;
+  const x0 = Math.max(0, Math.floor(cx - half));
+  const y0 = Math.max(0, Math.floor(cy - half));
+  const x1 = Math.min(width, Math.ceil(cx + half));
+  const y1 = Math.min(height, Math.ceil(cy + half));
+  if (x1 <= x0 || y1 <= y0) return null;
+  const scale = Math.min(1, TRACK_FACE / size);
+  return {
+    x: x0,
+    y: y0,
+    width: x1 - x0,
+    height: y1 - y0,
+    outWidth: Math.max(1, Math.round((x1 - x0) * scale)),
+    outHeight: Math.max(1, Math.round((y1 - y0) * scale)),
+  };
+}
+
+/** For each output pixel: first input index, tap count and weights (box filter, sum 1). */
+function areaTaps(inSize: number, outSize: number) {
+  const scale = inSize / outSize;
+  const taps = Math.ceil(scale) + 1;
+  const first = new Int32Array(outSize);
+  const count = new Int32Array(outSize);
+  const weights = new Float32Array(outSize * taps);
+  for (let i = 0; i < outSize; i++) {
+    const lo = i * scale;
+    const hi = Math.min(inSize, (i + 1) * scale);
+    const k0 = Math.floor(lo);
+    const k1 = Math.min(inSize, Math.ceil(hi));
+    first[i] = k0;
+    count[i] = k1 - k0;
+    for (let k = k0; k < k1; k++) weights[i * taps + k - k0] = (Math.min(k + 1, hi) - Math.max(k, lo)) / (hi - lo);
+  }
+  return { taps, first, count, weights };
+}
+
+/**
+ * Area-average resample of the window to outWidth x outHeight (RGB or L). Live detection
+ * only: unlike resizeLanczos it is not Pillow-exact, but it is several times faster.
+ */
+export function resizeWindow(image: Raster, win: TrackWindow): Raster {
+  const C = image.channels;
+  const { x, y, width: w, height: h, outWidth: ow, outHeight: oh } = win;
+  const out = new Uint8Array(ow * oh * C);
+  if (ow === w && oh === h) {
+    for (let row = 0; row < h; row++) {
+      const start = ((y + row) * image.width + x) * C;
+      out.set(image.data.subarray(start, start + w * C), row * w * C);
+    }
+    return { width: ow, height: oh, channels: C, data: out };
+  }
+  const hx = areaTaps(w, ow);
+  const hy = areaTaps(h, oh);
+  const rows = new Float32Array(h * ow * C);
+  for (let row = 0; row < h; row++) {
+    const src = ((y + row) * image.width + x) * C;
+    for (let i = 0; i < ow; i++) {
+      const k0 = hx.first[i];
+      const n = hx.count[i];
+      for (let c = 0; c < C; c++) {
+        let sum = 0;
+        for (let k = 0; k < n; k++) sum += image.data[src + (k0 + k) * C + c] * hx.weights[i * hx.taps + k];
+        rows[(row * ow + i) * C + c] = sum;
+      }
+    }
+  }
+  const stride = ow * C;
+  for (let j = 0; j < oh; j++) {
+    const k0 = hy.first[j];
+    const n = hy.count[j];
+    for (let i = 0; i < stride; i++) {
+      let sum = 0;
+      for (let k = 0; k < n; k++) sum += rows[(k0 + k) * stride + i] * hy.weights[j * hy.taps + k];
+      out[j * stride + i] = Math.min(255, Math.max(0, Math.round(sum)));
+    }
+  }
+  return { width: ow, height: oh, channels: C, data: out };
+}
+
+/**
+ * True when a box found in the window reaches one of the window's inner edges (those that
+ * are not the image border): the face may be cut off there, so its box cannot be trusted.
+ */
+export function cutByWindow(box: readonly number[], win: TrackWindow, width: number, height: number): boolean {
+  const mx = win.width / win.outWidth; // one detector pixel, in image pixels
+  const my = win.height / win.outHeight;
+  const [bx, by, bw, bh] = box;
+  return (
+    (win.x > 0 && bx < win.x + mx) ||
+    (win.y > 0 && by < win.y + my) ||
+    (win.x + win.width < width && bx + bw > win.x + win.width - mx) ||
+    (win.y + win.height < height && by + bh > win.y + win.height - my)
+  );
+}
+
+export interface ScanState {
+  /** The followed face was found in the last frame. */
+  found: boolean;
+  /** Time (ms) of the last full-frame scan. */
+  scannedAt: number;
+  /** That scan saw faces besides the target. */
+  crowd: boolean;
+}
+
+/** Whether the next frame may search only around the target instead of the whole frame. */
+export function shouldTrack(
+  previous: readonly number[] | null,
+  point: readonly [number, number] | null,
+  state: ScanState,
+  now: number,
+): boolean {
+  if (!previous || point || !state.found) return false;
+  return now - state.scannedAt < (state.crowd ? RESCAN_CROWD_MS : RESCAN_MS);
+}
+
+export interface SceneFace {
+  id: number;
+  normalized: number[];
+  score: number;
+}
+
+export interface Scene<F extends SceneFace = SceneFace> {
+  faces: F[];
+  selectedId: number | null;
+}
+
+/**
+ * Faces to draw after a tracking frame: the target at its new place (keeping its id from
+ * the last full scan), every other face where that scan saw it.
+ */
+export function withTrackedTarget<F extends SceneFace>(scene: Scene<F>, target: F): Scene<F> {
+  const index = scene.faces.findIndex((f) => f.id === scene.selectedId);
+  if (index >= 0) {
+    const faces = scene.faces.slice();
+    faces[index] = { ...target, id: scene.faces[index].id };
+    return { faces, selectedId: scene.faces[index].id };
+  }
+  const id = scene.faces.reduce((top, f) => Math.max(top, f.id), 0) + 1;
+  return { faces: [...scene.faces, { ...target, id }], selectedId: id };
+}
 
 export interface TrackCandidate {
   id: number;

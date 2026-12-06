@@ -69,8 +69,13 @@ export class Engine {
     return { result: r.result, decodeMs: r.decodeMs };
   }
 
-  async analyzeFrame(bitmap: ImageBitmap, previous: number[] | null, point: [number, number] | null): Promise<FrameResult> {
-    const r = await this.send({ type: 'frame', bitmap, previous, point }, [bitmap]);
+  async analyzeFrame(
+    bitmap: ImageBitmap,
+    previous: number[] | null,
+    point: [number, number] | null,
+    track: boolean,
+  ): Promise<FrameResult> {
+    const r = await this.send({ type: 'frame', bitmap, previous, point, track }, [bitmap]);
     if (r.type !== 'frame') throw new Error('unexpected reply');
     return r.result;
   }

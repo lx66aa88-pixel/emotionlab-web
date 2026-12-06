@@ -1,4 +1,5 @@
-// Detection -> crop -> classification, as in the original backend's PHOTO and LIVE paths.
+// Detection -> crop -> classification, as in the original backend's PHOTO and LIVE paths
+// (LIVE additionally re-finds a followed face in a small window, see live.ts).
 // The ONNX Runtime module is passed in, so the same code runs in a Web Worker
 // (onnxruntime-web) and in Node tests.
 import type { InferenceSession, Tensor } from 'onnxruntime-web';
@@ -6,7 +7,7 @@ import { faceInput, quality, resizeLanczos, roundHalfEven, squareCrop } from './
 import type { Raster, SquareCrop } from './raster.ts';
 import { decode, nmsBoxes, NMS_THRESHOLD, OUTPUT_NAMES, SCORE_THRESHOLD, toBlob } from './yunet.ts';
 import type { DetectedFace } from './yunet.ts';
-import { normalizedBox, selectFace } from './live.ts';
+import { cutByWindow, MIN_TRACK_IOU, normalizedBox, overlap, resizeWindow, selectFace, trackWindow } from './live.ts';
 
 export interface OrtModule {
   InferenceSession: typeof InferenceSession;
@@ -58,6 +59,11 @@ export interface FrameResult {
   probabilities: number[] | null;
   detectMs: number;
   classifyMs: number;
+  /**
+   * 'full': the whole frame was scanned and `faces` lists every face found.
+   * 'track': only the window around `previous` was searched; `faces` holds just the target.
+   */
+  scan: 'full' | 'track';
 }
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -161,9 +167,56 @@ export class EmotionPipeline {
     return { ...detection, width: image.width, height: image.height, probabilities, classifyMs: now() - started };
   }
 
-  /** LIVE frame: detect, keep following one target, gate on quality, classify it. */
-  async analyzeFrame(image: Raster, previous: number[] | null, point: [number, number] | null): Promise<FrameResult> {
-    const detection = await this.detect(image);
+  /**
+   * LIVE: find the followed face again in a small window around its last box (see
+   * trackWindow). Returns it as the only face, or null when it is not clearly there, so the
+   * caller falls back to the full scan.
+   */
+  async detectAround(image: Raster, previous: readonly number[]): Promise<Detection | null> {
+    const started = now();
+    const { width, height } = image;
+    const win = trackWindow(previous, width, height);
+    if (!win) return null;
+    const patch = resizeWindow(image, win);
+    const sx = win.width / patch.width;
+    const sy = win.height / patch.height;
+    let best: { box: number[]; landmarks: number[]; score: number } | null = null;
+    let bestOverlap = MIN_TRACK_IOU;
+    for (const face of await this.detectOnce(patch)) {
+      const [x, y, w, h] = face.box;
+      const box = [win.x + x * sx, win.y + y * sy, w * sx, h * sy];
+      if (!box.every(Number.isFinite) || Math.min(box[2], box[3]) <= 0 || !Number.isFinite(face.score)) continue;
+      const iou = overlap(previous, normalizedBox(box, width, height));
+      if (iou >= bestOverlap) {
+        bestOverlap = iou;
+        best = { box, score: face.score, landmarks: face.landmarks.map((v, i) => (i % 2 === 0 ? win.x + v * sx : win.y + v * sy)) };
+      }
+    }
+    if (!best || cutByWindow(best.box, win, width, height)) return null;
+    const [x, y, w, h] = best.box;
+    if (x >= width || y >= height || x + w <= 0 || y + h <= 0) return null;
+    const crop = squareCrop(best.box, width, height);
+    if (!crop) return null;
+    const face: Face = { id: 1, box: [x, y, w, h], landmarks: best.landmarks, score: best.score, crop, input: faceInput(image, crop) };
+    return { faces: [face], tooMany: false, detectMs: now() - started };
+  }
+
+  /**
+   * LIVE frame: detect, keep following one target, gate on quality, classify it.
+   * With `track`, a followed target (and no click) is first searched for only around
+   * `previous`; the full dual-scale scan of the photo path runs when that fails or is not
+   * allowed. The main thread decides when to allow it (see shouldTrack in live.ts).
+   */
+  async analyzeFrame(
+    image: Raster,
+    previous: number[] | null,
+    point: [number, number] | null,
+    track = false,
+  ): Promise<FrameResult> {
+    const started = now();
+    const around = track && previous && !point ? await this.detectAround(image, previous) : null;
+    const detection = around ?? (await this.detect(image));
+    const detectMs = now() - started; // includes a window search that found nothing
     const faces = detection.faces.map((f) => ({
       id: f.id,
       normalized: normalizedBox(f.box, image.width, image.height),
@@ -180,8 +233,9 @@ export class EmotionPipeline {
       input: null,
       quality: null,
       probabilities: null,
-      detectMs: detection.detectMs,
+      detectMs,
       classifyMs: 0,
+      scan: around ? 'track' : 'full',
     };
     const selected = selectFace(faces, previous, point);
     if (!selected) return result;
@@ -194,9 +248,9 @@ export class EmotionPipeline {
       result.status = 'low_quality';
       return result;
     }
-    const started = now();
+    const classifyStarted = now();
     [result.probabilities] = await this.classify([face.input]);
-    result.classifyMs = now() - started;
+    result.classifyMs = now() - classifyStarted;
     result.status = 'ok';
     return result;
   }

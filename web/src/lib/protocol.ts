@@ -10,6 +10,8 @@ export type WorkerRequest =
       bitmap: ImageBitmap;
       previous: number[] | null;
       point: [number, number] | null;
+      /** May search only around `previous` (see shouldTrack). */
+      track: boolean;
     };
 
 export type WorkerResponse =

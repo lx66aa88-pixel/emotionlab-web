@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent } from 'react';
 import type { Engine } from '../engine.ts';
 import type { FrameResult } from '../lib/pipeline.ts';
-import { argmax, percentile, smooth } from '../lib/live.ts';
+import { argmax, percentile, shouldTrack, smooth, withTrackedTarget } from '../lib/live.ts';
+import type { Scene } from '../lib/live.ts';
 import { EMOTIONS } from '../i18n.ts';
 import type { Lang, Strings } from '../i18n.ts';
 import { InputPreview } from './InputPreview.tsx';
@@ -10,7 +11,10 @@ import { ProbabilityBars, TopLabel } from './ProbabilityBars.tsx';
 
 /** Frames are sampled at <= 960 px long edge, like the original LIVE client. */
 const MAX_EDGE = 960;
-const MIN_INTERVAL_MS = 80;
+/** Frame floor while a face is followed: about one frame of a 30 fps camera. */
+const MIN_INTERVAL_MS = 33;
+/** Frame floor while nobody is followed (full scans only), to spare the battery. */
+const IDLE_INTERVAL_MS = 80;
 /** Forget the smoothed reading and the tracked target after this long without them. */
 const STALE_MS = 1800;
 /** `?debug=1` shows a timing panel on the video, for measuring real devices. */
@@ -22,6 +26,7 @@ interface Sample {
   total: number;
   detect: number;
   classify: number;
+  tracked: boolean;
 }
 
 interface DebugStats {
@@ -32,6 +37,7 @@ interface DebugStats {
   detect: number;
   classify: number;
   other: number;
+  tracked: number;
   source: string;
 }
 
@@ -46,6 +52,7 @@ function debugStats(samples: Sample[], frames: number, source: string): DebugSta
     detect: median((s) => s.detect),
     classify: median((s) => s.classify),
     other: median((s) => s.total - s.detect - s.classify),
+    tracked: samples.length ? samples.filter((s) => s.tracked).length / samples.length : 0,
     source,
   };
 }
@@ -63,6 +70,12 @@ interface Loop {
   stamps: number[];
   samples: Sample[];
   frames: number;
+  /** Last frame found the followed face; when the last full scan ran; whether it saw others. */
+  found: boolean;
+  scannedAt: number;
+  crowd: boolean;
+  /** Faces of the last full scan, drawn on tracking frames (which only see the target). */
+  scene: Scene | null;
 }
 
 interface Props {
@@ -77,6 +90,7 @@ export function LivePanel({ engine, ready, lang, t }: Props) {
   const frameBox = useRef<HTMLDivElement>(null);
   const loop = useRef<Loop>({
     running: false, stream: null, previous: null, point: null, smoothed: null, lastOk: 0, lastFace: 0, stamps: [], samples: [], frames: 0,
+    found: false, scannedAt: 0, crowd: false, scene: null,
   });
   const [camera, setCamera] = useState<'off' | 'opening' | 'on'>('off');
   const [error, setError] = useState<string | null>(null);
@@ -89,7 +103,10 @@ export function LivePanel({ engine, ready, lang, t }: Props) {
     const s = loop.current;
     s.running = false;
     s.stream?.getTracks().forEach((track) => track.stop());
-    Object.assign(s, { stream: null, previous: null, point: null, smoothed: null, stamps: [], samples: [], frames: 0 });
+    Object.assign(s, {
+      stream: null, previous: null, point: null, smoothed: null, stamps: [], samples: [], frames: 0,
+      found: false, scannedAt: 0, crowd: false, scene: null,
+    });
     if (video.current) video.current.srcObject = null;
     setCamera('off');
     setFrame(null);
@@ -136,13 +153,14 @@ export function LivePanel({ engine, ready, lang, t }: Props) {
       let result: FrameResult;
       const point = s.point;
       s.point = null;
+      const track = shouldTrack(s.previous, point, s, started);
       try {
         const bitmap = await createImageBitmap(v, {
           resizeWidth: Math.round(v.videoWidth * scale),
           resizeHeight: Math.round(v.videoHeight * scale),
           resizeQuality: 'high',
         });
-        result = await engine.analyzeFrame(bitmap, s.previous, point);
+        result = await engine.analyzeFrame(bitmap, s.previous, point, track);
       } catch (e) {
         if (s.running) setError(e instanceof Error ? e.message : String(e));
         stop();
@@ -150,6 +168,16 @@ export function LivePanel({ engine, ready, lang, t }: Props) {
       }
       if (!s.running) return;
       const time = performance.now();
+      s.found = result.selectedBox !== null;
+      let shown = result;
+      if (result.scan === 'full') {
+        s.scene = { faces: result.faces, selectedId: result.selectedId };
+        s.scannedAt = time;
+        s.crowd = result.faces.length > (result.selectedId === null ? 0 : 1);
+      } else if (s.scene && result.faces.length) {
+        s.scene = withTrackedTarget(s.scene, result.faces[0]);
+        shown = { ...result, faces: s.scene.faces, selectedId: s.scene.selectedId };
+      }
       if (result.selectedBox) s.previous = result.selectedBox;
       else if (point) s.previous = null; // clicked outside every face: back to automatic choice
       if (point && result.selectedId !== null) s.smoothed = null; // new target, new average
@@ -163,15 +191,15 @@ export function LivePanel({ engine, ready, lang, t }: Props) {
       }
       s.stamps = [...s.stamps.slice(-9), time];
       const fps = s.stamps.length > 1 ? ((s.stamps.length - 1) * 1000) / (time - s.stamps[0]) : 0;
-      setFrame(result);
+      setFrame(shown);
       setSmoothed(s.smoothed);
       setRate({ fps, ms: time - started });
       if (DEBUG) {
         s.frames += 1;
-        s.samples = [...s.samples.slice(1 - DEBUG_WINDOW), { at: time, total: time - started, detect: result.detectMs, classify: result.classifyMs }];
+        s.samples = [...s.samples.slice(1 - DEBUG_WINDOW), { at: time, total: time - started, detect: result.detectMs, classify: result.classifyMs, tracked: result.scan === 'track' }];
         setStats(debugStats(s.samples, s.frames, `${v.videoWidth}×${v.videoHeight} → ${Math.round(v.videoWidth * scale)}×${Math.round(v.videoHeight * scale)}`));
       }
-      await sleep(Math.max(0, MIN_INTERVAL_MS - (time - started)));
+      await sleep(Math.max(0, (s.found ? MIN_INTERVAL_MS : IDLE_INTERVAL_MS) - (time - started)));
     }
   }
 
@@ -239,6 +267,7 @@ export function LivePanel({ engine, ready, lang, t }: Props) {
               `${stats.fps.toFixed(1)} fps over last ${Math.min(stats.frames, DEBUG_WINDOW)} frames`,
               `frame p50 ${stats.p50.toFixed(0)} ms · p95 ${stats.p95.toFixed(0)} ms`,
               `detect ${stats.detect.toFixed(0)} · classify ${stats.classify.toFixed(0)} · other ${stats.other.toFixed(0)} ms`,
+              `tracking window ${(stats.tracked * 100).toFixed(0)}% · full scan ${(100 - stats.tracked * 100).toFixed(0)}% of frames`,
               `max ≈ ${(1000 / Math.max(stats.p50, MIN_INTERVAL_MS)).toFixed(1)} fps (${MIN_INTERVAL_MS} ms frame floor)`,
               `${stats.frames} frames`,
             ].join('\n')}
