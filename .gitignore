@@ -14,10 +14,6 @@ checkpoints/
 *.pt
 *.pth
 
-# ONNX weights are distributed separately; models/onnx/manifest.json pins their SHA-256.
-# Rebuild them with tools/export_onnx.py.
-models/onnx/*.onnx
-
 # Web
 node_modules/
 dist/

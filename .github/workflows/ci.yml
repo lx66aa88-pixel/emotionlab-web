@@ -11,25 +11,24 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run typecheck
-      # Pillow-exact resize and grayscale run everywhere; the backend parity test
-      # skips itself because the ONNX weights are not in the repository.
+      # Pillow-exact resize and grayscale, plus the full photo pipeline with the committed
+      # ONNX weights against reference output from the original Python backend.
       - run: npm test
-      # vite build directly: the prebuild hook would copy weights that CI does not have.
-      - run: npx vite build
+      - run: npm run build
 
   tools:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - run: python -m py_compile tools/export_onnx.py tools/verify_onnx.py

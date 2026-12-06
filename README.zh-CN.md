@@ -3,7 +3,7 @@
 **完全在浏览器里运行的七类人脸表情识别。**
 在 FER2013 上训练的三模型残差网络融合，导出成 ONNX，用一个纯静态网页运行：照片和摄像头画面都不会离开你的设备。
 
-[English](README.md)
+**[在线试用](https://lx66aa88-pixel.github.io/emotionlab-web/)** · [English](README.md)
 
 ![EmotionLab 网页的照片模式](docs/assets/photo-zh.webp)
 
@@ -13,19 +13,23 @@
 
 ## 快速开始
 
-需要 Python 3.12 和 Node.js 24（其他较新版本一般也可以）。训练好的权重暂时没有放进仓库，需要从 PyTorch 权重导出：
+需要 Node.js 24（其他较新版本一般也可以）。ONNX 权重已经放在 `models/onnx/` 里，clone 下来就能直接运行：
 
 ```sh
-pip install -r tools/requirements.txt
-python tools/export_onnx.py --checkpoints /path/to/checkpoints
-python tools/verify_onnx.py --checkpoints /path/to/checkpoints
-
 cd web
 npm install
 npm run dev        # 打开 http://localhost:5173
 ```
 
-`npm test` 会把浏览器版流水线和原后端的输出做对照；`npm run build` 会在 `web/dist/` 生成可以放到任何静态托管上的网站。
+`npm test` 会把浏览器版流水线和原后端的输出做对照；`npm run build` 会在 `web/dist/` 生成可以放到任何静态托管上的网站。在线试用的就是这个构建结果，每次推送到 `main` 时由 `.github/workflows/pages.yml` 自动部署到 GitHub Pages。
+
+如果要从 PyTorch 权重重新导出（需要 Python 3.12，导出结果和仓库里的文件逐字节相同）：
+
+```sh
+pip install -r tools/requirements.txt
+python tools/export_onnx.py --checkpoints /path/to/checkpoints
+python tools/verify_onnx.py --checkpoints /path/to/checkpoints
+```
 
 ## 结果
 
@@ -77,7 +81,7 @@ flowchart LR
 | --- | --- |
 | `tools/export_onnx.py` | PyTorch 权重 → ONNX（三个单模型、融合模型、动态尺寸的 YuNet） |
 | `tools/verify_onnx.py` | ONNX 与 PyTorch 的等价性检查、PublicTest 准确率 |
-| `models/onnx/` | 导出清单和验证记录（权重文件不进 git） |
+| `models/onnx/` | ONNX 权重（融合模型、三个单模型、动态尺寸的 YuNet）、导出清单和验证记录 |
 | `models/yunet/` | YuNet 2023mar 人脸检测器，MIT 许可 |
 | `web/` | Vite + React + TypeScript 网页，Web Worker 推理，对照测试 |
 | `docs/assets/` | README 用的截图 |
@@ -92,4 +96,4 @@ EmotionLab 起源于 2026 年秋季的一个四人大学课程项目，模型训
 
 ## 致谢与许可
 
-代码以 [MIT 许可证](LICENSE) 发布。第三方组件保留各自的许可：YuNet（MIT，[models/yunet/LICENSE](models/yunet/LICENSE)），Archivo 和 IBM Plex Mono 字体（SIL OFL，`web/src/assets/fonts/`）。模型在 FER2013（ICML 2013 挑战赛）上训练，再分发由它训练出的权重前请先确认数据集条款。示例和测试照片来自 NASA（STS-135 机组合影；Eileen Collins 肖像，经 scikit-image 分发）。
+代码以 [MIT 许可证](LICENSE) 发布。第三方组件保留各自的许可：YuNet（MIT，[models/yunet/LICENSE](models/yunet/LICENSE)），Archivo 和 IBM Plex Mono 字体（SIL OFL，`web/src/assets/fonts/`）。`models/onnx/` 里的 ONNX 权重供研究和教学使用；它们在 FER2013（ICML 2013 挑战赛）上训练，同样受该数据集条款约束，用于其他用途前请先确认这些条款。示例和测试照片来自 NASA（STS-135 机组合影；Eileen Collins 肖像，经 scikit-image 分发）。

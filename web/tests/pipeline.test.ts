@@ -3,7 +3,7 @@
 // ONNX ensemble. Fixture images are PNG so every decoder sees the same pixels.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import pngjs from 'pngjs';
 import * as ort from 'onnxruntime-web';
 import { resizeLanczos, rgbaToRgb, toGray } from '../src/lib/raster.ts';
@@ -66,12 +66,7 @@ test('LANCZOS resize matches Pillow exactly (RGB and L, up and down)', () => {
   }
 });
 
-// The ONNX weights are not in git; build them with tools/export_onnx.py to run this test.
-const MODELS_PRESENT = ['yunet_2023mar_dynamic.onnx', 'emotionlab_ensemble.onnx'].every((f) => existsSync(new URL(f, models)));
-
-test('photo pipeline reproduces the backend: boxes, crops, 48x48 inputs, probabilities', {
-  skip: MODELS_PRESENT ? false : 'models/onnx/*.onnx missing (run tools/export_onnx.py)',
-}, async () => {
+test('photo pipeline reproduces the backend: boxes, crops, 48x48 inputs, probabilities', async () => {
   ort.env.wasm.numThreads = 1;
   const pipeline = await EmotionPipeline.create(
     ort,

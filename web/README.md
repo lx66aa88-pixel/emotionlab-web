@@ -3,6 +3,7 @@
 Seven-class facial expression recognition that runs entirely in the browser: no server,
 no upload. A Web Worker runs YuNet face detection and the three-model EmotionLab
 ensemble with ONNX Runtime Web (single-threaded WASM, so any static host works).
+Live demo: https://lx66aa88-pixel.github.io/emotionlab-web/
 
 - **Photo**: detects every face (up to 32), shows the exact 48×48 model input and seven
   class probabilities per face.
@@ -12,13 +13,15 @@ ensemble with ONNX Runtime Web (single-threaded WASM, so any static host works).
 ## Run
 
 ```sh
-python tools/export_onnx.py --checkpoints /path/to/checkpoints   # once, from the repo root
 cd web
 npm install
-npm run dev        # copies the models into public/models, then starts Vite
+npm run dev        # copies ../models/onnx into public/models, then starts Vite
 npm test           # pipeline vs. the original Python backend
 npm run build      # static site in dist/
 ```
+
+`.github/workflows/pages.yml` runs the tests and the build on every push to `main` and
+deploys `dist/` to GitHub Pages.
 
 ## Faithful to the original backend
 

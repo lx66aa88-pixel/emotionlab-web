@@ -13,11 +13,11 @@ dynamic batch axis. Every file passes `onnx.checker.check_model`.
 | `w32.onnx` | 11.2 MB | `logits` [N,7] | ResNet18 small-image, width 32, seed 101, epoch 93 (2,796,263 params) |
 | `t3.onnx` | 2.8 MB | `logits` [N,7] | ResNet18 small-image, width 16, seed 42, epoch 56 (700,791 params) |
 | `w16.onnx` | 2.8 MB | `logits` [N,7] | ResNet18 small-image, width 16, seed 101, epoch 97 (700,791 params) |
+| `yunet_2023mar_dynamic.onnx` | 0.2 MB | cls/obj/bbox/kps at strides 8, 16, 32 | Face detector used by the web app: the MIT-licensed YuNet 2023mar from `../yunet/` with its fixed 640×640 input made dynamic |
 
 `manifest.json` records the labels, the I/O contract, the source checkpoints and the
-SHA-256 of every file. The `.onnx` files themselves are not tracked by git: rebuild
-them with `tools/export_onnx.py` (the output is byte-identical) and check them against
-the manifest.
+SHA-256 of every file. `tools/export_onnx.py` rebuilds all of them byte for byte, so
+the committed files can be checked against the manifest and the original checkpoints.
 
 ## Reproduce
 
@@ -91,9 +91,12 @@ the file's mode, size and mtime were unchanged.
 00cf03bf43652626a43d3481a2be0df5420b8f04db106aac60a365363c4e3652  t3.onnx
 28c636f771dcb45aa4d417f81093e8ca374a520cd509bfb497fb83d1b95a2dbf  w16.onnx
 0c74a3d8413fbfbf15ad8ac2594d1a625d3a5996fd9970902cb5571487f63867  w32.onnx
+21642bd2e3f563a5ff4245f72ff8411c590e764ed8a301b9a9f8111ef551348d  yunet_2023mar_dynamic.onnx
 ```
 
 ## Licensing note
 
-The weights were trained on FER2013 (ICML 2013 challenge data). Check the dataset
-terms before publishing these files; do not commit the CSV itself.
+The EmotionLab weights are shared for research and education. They were trained on
+FER2013 (ICML 2013 challenge data), whose terms also apply to them; check those terms
+before any other use. The dataset CSV itself is never committed. The YuNet detector
+keeps its MIT license (`../yunet/LICENSE`).

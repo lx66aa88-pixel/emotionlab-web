@@ -4,7 +4,7 @@
 A three-model residual CNN ensemble trained on FER2013, exported to ONNX, and served by a
 static web app: photos and camera frames never leave the device.
 
-[中文说明](README.zh-CN.md)
+**[Try the live demo](https://lx66aa88-pixel.github.io/emotionlab-web/)** · [中文说明](README.zh-CN.md)
 
 ![Photo and live modes of the EmotionLab web app](docs/assets/demo.webp)
 
@@ -18,21 +18,27 @@ static web app: photos and camera frames never leave the device.
 
 ## Quick start
 
-Requirements: Python 3.12 and Node.js 24 (other recent versions likely work). The trained
-weights are not distributed in this repository yet; export them from the PyTorch checkpoints.
+Requirements: Node.js 24 (other recent versions likely work). The ONNX weights are in
+`models/onnx/`, so the app runs straight from a clone.
 
 ```sh
-pip install -r tools/requirements.txt
-python tools/export_onnx.py --checkpoints /path/to/checkpoints
-python tools/verify_onnx.py --checkpoints /path/to/checkpoints
-
 cd web
 npm install
 npm run dev        # http://localhost:5173
 ```
 
 `npm test` compares the browser pipeline with the original backend, and `npm run build`
-produces a static site in `web/dist/` for any static host.
+produces a static site in `web/dist/` for any static host. The live demo is that build,
+deployed to GitHub Pages by `.github/workflows/pages.yml` on every push to `main`.
+
+To rebuild the weights from the PyTorch checkpoints (Python 3.12; the export is
+byte-identical to the committed files):
+
+```sh
+pip install -r tools/requirements.txt
+python tools/export_onnx.py --checkpoints /path/to/checkpoints
+python tools/verify_onnx.py --checkpoints /path/to/checkpoints
+```
 
 ## Results
 
@@ -87,7 +93,7 @@ Details: [models/onnx/README.md](models/onnx/README.md) and [web/README.md](web/
 | --- | --- |
 | `tools/export_onnx.py` | Checkpoint → ONNX export (three models, fused ensemble, YuNet with dynamic input) |
 | `tools/verify_onnx.py` | ONNX vs PyTorch equivalence and PublicTest accuracy |
-| `models/onnx/` | Export manifest and verification record (weights are not tracked) |
+| `models/onnx/` | ONNX weights (ensemble, three single models, YuNet with dynamic input), manifest and verification record |
 | `models/yunet/` | YuNet 2023mar face detector, MIT licensed |
 | `web/` | Vite + React + TypeScript app, Web Worker inference, parity tests |
 | `docs/assets/` | Screenshots used in this README |
@@ -112,7 +118,8 @@ tie them to the original.
 
 Code is released under the [MIT License](LICENSE). Third-party components keep their own
 terms: YuNet (MIT, [models/yunet/LICENSE](models/yunet/LICENSE)), Archivo and IBM Plex Mono
-(SIL OFL, `web/src/assets/fonts/`). The models were trained on FER2013 (ICML 2013
-challenge); check the dataset's terms before redistributing weights derived from it. Sample
+(SIL OFL, `web/src/assets/fonts/`). The ONNX weights in `models/onnx/` are shared for
+research and education. They were trained on FER2013 (ICML 2013 challenge), whose terms
+also apply to them; check those terms before any other use. Sample
 and test photos are NASA images (STS-135 crew portrait; Eileen Collins portrait via
 scikit-image).
