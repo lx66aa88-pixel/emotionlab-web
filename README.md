@@ -43,7 +43,7 @@ python tools/verify_onnx.py --checkpoints /path/to/checkpoints
 
 ## Results
 
-![Model card: accuracy ladder, per-class F1 and limitations](docs/assets/model-card.webp)
+![Model card: held-out accuracy, accuracy ladder, per-class F1, confusion matrix and limitations](docs/assets/model-card.webp)
 
 | Model (FER2013 PublicTest, 3,589 images) | Correct | Accuracy |
 | --- | ---: | ---: |
@@ -69,7 +69,10 @@ selection ([record](models/onnx/private_test.json)):
 | **Ensemble (the shipped model)** | **2653** | **73.9%** |
 
 Macro F1 on PrivateTest is 73.9%; per class: Happy 0.91, Surprise 0.84, Disgust 0.82,
-Neutral 0.72, Angry 0.67, Sad 0.62, Fear 0.59.
+Neutral 0.72, Angry 0.67, Sad 0.62, Fear 0.59. Most errors are among Sad, Fear and Neutral:
+Sad is taken for Neutral 96 times, Fear for Sad 79 times and Neutral for Sad 75 times.
+
+![Confusion matrix on the held-out PrivateTest: rows are true labels, cells the share predicted as each class](docs/assets/confusion-matrix.webp)
 
 ## How it works
 
@@ -84,7 +87,7 @@ flowchart LR
 | Mode | Behaviour |
 | --- | --- |
 | Photo | Detects up to 32 faces, shows each face's 48×48 model input and seven probabilities. |
-| Live | Samples the camera at up to 960 px, follows one face (IoU ≥ 0.15, click to switch), skips blurry or dark crops, smooths probabilities with an EMA (α = 0.45). 10–13 fps with a 640×480 camera on an Apple-silicon Mac (single-threaded WASM). |
+| Live | Samples the camera at up to 960 px, follows one face (IoU ≥ 0.15, click to switch), skips blurry or dark crops, smooths probabilities with an EMA (α = 0.45). 10–13 fps with a 640×480 camera on an Apple-silicon Mac (single-threaded WASM). Add `?debug=1` to the URL to see per-frame timing (p50/p95, detection vs classification) on your own device. |
 
 ## Verification
 

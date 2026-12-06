@@ -80,3 +80,10 @@ export function argmax(values: readonly number[]): number {
   for (let i = 1; i < values.length; i++) if (values[i] > values[index]) index = i;
   return index;
 }
+
+/** Nearest-rank percentile (q in 0..1); 0 for no samples. Used by the ?debug=1 timing panel. */
+export function percentile(values: readonly number[], q: number): number {
+  if (!values.length) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(q * sorted.length) - 1))];
+}

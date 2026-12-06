@@ -63,7 +63,10 @@ const zh = {
   result: { input: '模型输入 48×48', detection: '检测置信度', top: '最可能的表情' },
   modelCard: {
     title: '模型卡',
-    ladderTitle: 'FER2013 PublicTest 准确率（3589 张）',
+    heldOutTitle: '留出测试集 FER2013 PrivateTest（3589 张）',
+    heldOutNote: (correct: number, total: number, f1: number) =>
+      `${correct}/${total}，Macro F1 ${(f1 * 100).toFixed(1)}%。模型冻结后只评估过这一次，从没用于选模。`,
+    ladderTitle: 'FER2013 PublicTest（参与选模，3589 张）',
     models: {
       baseline: '基础 CNN',
       t3: 'ResNet18 · t3',
@@ -71,10 +74,18 @@ const zh = {
       w32: 'ResNet18 · w32',
       ensemble: '三模型 + 翻转',
     } as Record<string, string>,
-    ladderNote: '单模型为只看原图的结果。本页运行的 ONNX 模型在同一测试集上复现了 2606/3589。',
-    classTitle: '各类别 F1（融合模型）',
+    ladderNote: '单模型为只看原图的结果。PublicTest 用来挑选模型和轮次，所以数字偏乐观。本页运行的 ONNX 模型在两个测试集上分别复现了 2606 和 2653 张。',
+    classTitle: '各类别 F1（融合模型，留出测试集）',
     support: (n: number) => `${n} 张`,
-    classNote: '恐惧、悲伤、中立之间最容易混淆；厌恶的测试样本只有 56 张，分数波动较大。',
+    classNote: '厌恶只有 55 张测试图，分数波动较大。',
+    matrixTitle: '混淆矩阵（留出测试集）',
+    matrixTrue: '真实',
+    matrixPredicted: '预测',
+    short: ['愤怒', '厌恶', '恐惧', '快乐', '悲伤', '惊喜', '中立'],
+    cell: (truth: string, predicted: string, count: number, share: number) =>
+      `真实为${truth}、预测为${predicted}：${count} 张（占该行 ${(share * 100).toFixed(1)}%）`,
+    matrixNote:
+      '每行是一种真实表情，格子里是它被判成各类的比例，小字是张数；对角线是判对的。混淆最多的是悲伤、恐惧和中立：悲伤被判成中立 96 张，恐惧被判成悲伤 79 张，中立被判成悲伤 75 张。',
     limitsTitle: '局限',
     limits: [
       'PublicTest 在训练过程中也用来挑选模型和轮次，72.6% 偏乐观；模型冻结后在留出的 PrivateTest 上只评估过一次，准确率 73.9%（2653/3589），Macro F1 73.9%。',
@@ -155,7 +166,10 @@ const en: typeof zh = {
   result: { input: 'Model input 48×48', detection: 'Detection score', top: 'Most likely expression' },
   modelCard: {
     title: 'Model card',
-    ladderTitle: 'FER2013 PublicTest accuracy (3,589 images)',
+    heldOutTitle: 'Held-out FER2013 PrivateTest (3,589 images)',
+    heldOutNote: (correct: number, total: number, f1: number) =>
+      `${correct}/${total}, macro F1 ${(f1 * 100).toFixed(1)}%. Evaluated once, after the model was frozen; never used for selection.`,
+    ladderTitle: 'FER2013 PublicTest (used for model selection, 3,589 images)',
     models: {
       baseline: 'Basic CNN',
       t3: 'ResNet18 · t3',
@@ -163,10 +177,18 @@ const en: typeof zh = {
       w32: 'ResNet18 · w32',
       ensemble: 'Ensemble + flip',
     },
-    ladderNote: 'Single models are shown on the raw image only. The ONNX model on this page reproduces 2606/3589 on the same split.',
-    classTitle: 'Per-class F1 (ensemble)',
+    ladderNote: 'Single models are shown on the raw image only. PublicTest was used to pick models and epochs, so these numbers are optimistic. The ONNX model on this page reproduces 2606 and 2653 correct on the two splits.',
+    classTitle: 'Per-class F1 (ensemble, held-out test)',
     support: (n: number) => `${n} images`,
-    classNote: 'Fear, Sad and Neutral are confused most often; Disgust has only 56 test images, so its score is noisy.',
+    classNote: 'Disgust has only 55 test images, so its score is noisy.',
+    matrixTitle: 'Confusion matrix (held-out test)',
+    matrixTrue: 'True',
+    matrixPredicted: 'Predicted',
+    short: ['Ang', 'Dis', 'Fea', 'Hap', 'Sad', 'Sur', 'Neu'],
+    cell: (truth: string, predicted: string, count: number, share: number) =>
+      `True ${truth}, predicted ${predicted}: ${count} images (${(share * 100).toFixed(1)}% of the row)`,
+    matrixNote:
+      'Each row is one true expression; cells show the share predicted as each class, with the image count below. The diagonal is correct. Sad, Fear and Neutral are confused most: Sad taken for Neutral 96 times, Fear for Sad 79, Neutral for Sad 75.',
     limitsTitle: 'Limitations',
     limits: [
       'PublicTest was also used to pick models and epochs, so 72.6% is optimistic. The held-out PrivateTest was evaluated once, after the model was frozen: 73.9% (2653/3589), macro F1 73.9%.',

@@ -334,6 +334,16 @@ button:disabled {
   font-size: 18px;
   font-weight: 600;
 }
+.debug-panel {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--field);
+  color: var(--text);
+  font: 11px/1.5 'IBM Plex Mono', ui-monospace, monospace;
+  white-space: pre-wrap;
+}
 .video-placeholder {
   position: absolute;
   inset: 0;
@@ -587,6 +597,103 @@ button:disabled {
 .card-grid p {
   margin: 10px 0 0;
   line-height: 1.55;
+}
+.model-card h3.spaced {
+  margin-top: 28px;
+}
+.confusion-block {
+  margin-bottom: 24px;
+}
+.confusion-block p {
+  max-width: 760px;
+  margin: 10px 0 0;
+  line-height: 1.55;
+}
+.confusion-wrap {
+  overflow-x: auto;
+}
+.confusion {
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-size: 13px;
+}
+.confusion th {
+  font-weight: 500;
+  color: var(--muted);
+}
+.confusion thead th {
+  font-size: 12px;
+  padding: 0 0 4px;
+  text-align: center;
+  vertical-align: bottom;
+}
+.confusion .corner {
+  text-align: left;
+  font-size: 11px;
+  color: var(--dim);
+}
+.confusion .corner span {
+  display: block;
+}
+.confusion .short {
+  display: none;
+}
+.confusion tbody th {
+  text-align: left;
+  padding-right: 10px;
+  color: var(--text);
+  white-space: nowrap;
+}
+.confusion tbody th small {
+  display: block;
+  font-size: 11px;
+  color: var(--dim);
+}
+.confusion td {
+  width: 64px;
+  height: 46px;
+  padding: 0;
+  text-align: center;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--signal) calc(var(--share) * 100%), var(--field));
+  border: 1px solid var(--line);
+}
+.confusion td.hit {
+  border-color: var(--signal);
+}
+.confusion .cell {
+  display: flex;
+  flex-direction: column;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  color: var(--text);
+  line-height: 1.2;
+}
+.confusion .cell small {
+  font-size: 10px;
+  color: var(--dim);
+}
+.confusion .cell.dark,
+.confusion .cell.dark small {
+  color: var(--ink);
+}
+@media (max-width: 560px) {
+  .confusion .full {
+    display: none;
+  }
+  .confusion .short {
+    display: inline;
+  }
+  .confusion {
+    border-spacing: 2px;
+    font-size: 11px;
+  }
+  .confusion td {
+    width: 38px;
+    height: 40px;
+  }
+  .confusion .cell small {
+    font-size: 9px;
+  }
 }
 .limits {
   margin: 0;

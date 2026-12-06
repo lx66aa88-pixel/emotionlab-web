@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent } from 'react';
 import type { Engine } from '../engine.ts';
 import type { FrameResult } from '../lib/pipeline.ts';
-import { argmax, smooth } from '../lib/live.ts';
+import { argmax, percentile, smooth } from '../lib/live.ts';
 import { EMOTIONS } from '../i18n.ts';
 import type { Lang, Strings } from '../i18n.ts';
 import { InputPreview } from './InputPreview.tsx';
@@ -13,6 +13,42 @@ const MAX_EDGE = 960;
 const MIN_INTERVAL_MS = 80;
 /** Forget the smoothed reading and the tracked target after this long without them. */
 const STALE_MS = 1800;
+/** `?debug=1` shows a timing panel on the video, for measuring real devices. */
+const DEBUG = new URLSearchParams(location.search).has('debug');
+const DEBUG_WINDOW = 120;
+
+interface Sample {
+  at: number;
+  total: number;
+  detect: number;
+  classify: number;
+}
+
+interface DebugStats {
+  frames: number;
+  fps: number;
+  p50: number;
+  p95: number;
+  detect: number;
+  classify: number;
+  other: number;
+  source: string;
+}
+
+function debugStats(samples: Sample[], frames: number, source: string): DebugStats {
+  const span = samples.length > 1 ? samples[samples.length - 1].at - samples[0].at : 0;
+  const median = (pick: (s: Sample) => number) => percentile(samples.map(pick), 0.5);
+  return {
+    frames,
+    fps: span > 0 ? ((samples.length - 1) * 1000) / span : 0,
+    p50: median((s) => s.total),
+    p95: percentile(samples.map((s) => s.total), 0.95),
+    detect: median((s) => s.detect),
+    classify: median((s) => s.classify),
+    other: median((s) => s.total - s.detect - s.classify),
+    source,
+  };
+}
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -25,6 +61,8 @@ interface Loop {
   lastOk: number;
   lastFace: number;
   stamps: number[];
+  samples: Sample[];
+  frames: number;
 }
 
 interface Props {
@@ -38,24 +76,26 @@ export function LivePanel({ engine, ready, lang, t }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const frameBox = useRef<HTMLDivElement>(null);
   const loop = useRef<Loop>({
-    running: false, stream: null, previous: null, point: null, smoothed: null, lastOk: 0, lastFace: 0, stamps: [],
+    running: false, stream: null, previous: null, point: null, smoothed: null, lastOk: 0, lastFace: 0, stamps: [], samples: [], frames: 0,
   });
   const [camera, setCamera] = useState<'off' | 'opening' | 'on'>('off');
   const [error, setError] = useState<string | null>(null);
   const [frame, setFrame] = useState<FrameResult | null>(null);
   const [smoothed, setSmoothed] = useState<number[] | null>(null);
   const [rate, setRate] = useState<{ fps: number; ms: number } | null>(null);
+  const [stats, setStats] = useState<DebugStats | null>(null);
 
   function stop() {
     const s = loop.current;
     s.running = false;
     s.stream?.getTracks().forEach((track) => track.stop());
-    Object.assign(s, { stream: null, previous: null, point: null, smoothed: null, stamps: [] });
+    Object.assign(s, { stream: null, previous: null, point: null, smoothed: null, stamps: [], samples: [], frames: 0 });
     if (video.current) video.current.srcObject = null;
     setCamera('off');
     setFrame(null);
     setSmoothed(null);
     setRate(null);
+    setStats(null);
   }
 
   useEffect(() => stop, []);
@@ -126,6 +166,11 @@ export function LivePanel({ engine, ready, lang, t }: Props) {
       setFrame(result);
       setSmoothed(s.smoothed);
       setRate({ fps, ms: time - started });
+      if (DEBUG) {
+        s.frames += 1;
+        s.samples = [...s.samples.slice(1 - DEBUG_WINDOW), { at: time, total: time - started, detect: result.detectMs, classify: result.classifyMs }];
+        setStats(debugStats(s.samples, s.frames, `${v.videoWidth}×${v.videoHeight} → ${Math.round(v.videoWidth * scale)}×${Math.round(v.videoHeight * scale)}`));
+      }
       await sleep(Math.max(0, MIN_INTERVAL_MS - (time - started)));
     }
   }
@@ -186,6 +231,19 @@ export function LivePanel({ engine, ready, lang, t }: Props) {
           )}
           {rate && <span className="muted mono">{t.live.rate(rate.fps, rate.ms)}</span>}
         </div>
+        {DEBUG && stats && (
+          <pre className="debug-panel" aria-hidden="true">
+            {[
+              `debug · WASM · 1 thread · ${navigator.hardwareConcurrency || '?'} cores`,
+              `camera ${stats.source}`,
+              `${stats.fps.toFixed(1)} fps over last ${Math.min(stats.frames, DEBUG_WINDOW)} frames`,
+              `frame p50 ${stats.p50.toFixed(0)} ms · p95 ${stats.p95.toFixed(0)} ms`,
+              `detect ${stats.detect.toFixed(0)} · classify ${stats.classify.toFixed(0)} · other ${stats.other.toFixed(0)} ms`,
+              `max ≈ ${(1000 / Math.max(stats.p50, MIN_INTERVAL_MS)).toFixed(1)} fps (${MIN_INTERVAL_MS} ms frame floor)`,
+              `${stats.frames} frames`,
+            ].join('\n')}
+          </pre>
+        )}
         <p className="muted small">{t.live.hint}</p>
       </div>
 
