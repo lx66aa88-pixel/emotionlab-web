@@ -19,12 +19,11 @@ const scope = self as unknown as {
 let pipeline: EmotionPipeline | null = null;
 let canvas: OffscreenCanvas | null = null;
 
-async function fetchModels(urls: string[]): Promise<Uint8Array[]> {
+async function fetchModels(urls: string[], total: number): Promise<Uint8Array[]> {
   const responses = await Promise.all(urls.map((url) => fetch(url)));
   responses.forEach((r, i) => {
     if (!r.ok) throw new Error(`model ${urls[i]}: HTTP ${r.status}`);
   });
-  const total = responses.reduce((sum, r) => sum + Number(r.headers.get('content-length') ?? 0), 0);
   let loaded = 0;
   return Promise.all(
     responses.map(async (response) => {
@@ -61,7 +60,7 @@ scope.onmessage = async ({ data: request }) => {
   try {
     if (request.type === 'init') {
       const started = performance.now();
-      const [detector, classifier] = await fetchModels([request.detectorUrl, request.classifierUrl]);
+      const [detector, classifier] = await fetchModels([request.detectorUrl, request.classifierUrl], request.totalBytes);
       pipeline = await EmotionPipeline.create(ort, detector, classifier);
       // Warm both sessions so the first real photo is not slower than the rest.
       await pipeline.analyzePhoto({ width: 64, height: 64, channels: 3, data: new Uint8Array(64 * 64 * 3) });

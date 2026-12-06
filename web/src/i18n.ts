@@ -14,11 +14,13 @@ const zh = {
   tabs: { photo: '照片', live: '实时' },
   engine: {
     loading: '正在加载模型',
+    starting: '正在启动推理引擎…',
     ready: (ms: number) => `模型就绪 · ${(ms / 1000).toFixed(1)} 秒`,
     failed: '模型加载失败',
   },
   photo: {
     dropTitle: '拖入照片，或点击选择',
+    dropTitleTouch: '点击选择照片',
     dropHint: 'JPEG、PNG、WebP，不超过 2500 万像素',
     sample: '用示例照片试试',
     sampleCredit: '示例照片：NASA STS-135 机组合影',
@@ -104,11 +106,13 @@ const en: typeof zh = {
   tabs: { photo: 'Photo', live: 'Live' },
   engine: {
     loading: 'Loading models',
+    starting: 'Starting the inference engine…',
     ready: (ms: number) => `Models ready · ${(ms / 1000).toFixed(1)} s`,
     failed: 'Could not load models',
   },
   photo: {
     dropTitle: 'Drop a photo here, or click to choose',
+    dropTitleTouch: 'Tap to choose a photo',
     dropHint: 'JPEG, PNG or WebP, up to 25 megapixels',
     sample: 'Try a sample photo',
     sampleCredit: 'Sample: NASA STS-135 crew portrait',

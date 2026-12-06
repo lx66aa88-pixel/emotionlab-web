@@ -2,7 +2,7 @@
 import type { FrameResult, PhotoResult } from './pipeline.ts';
 
 export type WorkerRequest =
-  | { type: 'init'; id: number; detectorUrl: string; classifierUrl: string }
+  | { type: 'init'; id: number; detectorUrl: string; classifierUrl: string; totalBytes: number }
   | { type: 'photo'; id: number; bitmap: ImageBitmap }
   | {
       type: 'frame';

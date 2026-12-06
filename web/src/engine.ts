@@ -1,6 +1,7 @@
 // Page-side handle on the inference worker: one promise per request.
 import type { FrameResult, PhotoResult } from './lib/pipeline.ts';
 import type { WorkerRequest, WorkerResponse } from './lib/protocol.ts';
+import { MODEL_BYTES, MODEL_FILES } from './lib/models.ts';
 
 type Pending = { resolve: (value: WorkerResponse) => void; reject: (error: Error) => void };
 type Listener = (state: EngineState) => void;
@@ -13,7 +14,7 @@ export type EngineState =
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
 export class Engine {
-  state: EngineState = { status: 'loading', loaded: 0, total: 0 };
+  state: EngineState = { status: 'loading', loaded: 0, total: MODEL_BYTES };
   private readonly worker: Worker;
   private readonly pending = new Map<number, Pending>();
   private readonly listeners = new Set<Listener>();
@@ -33,7 +34,12 @@ export class Engine {
     };
     this.worker.onerror = (event) => this.update({ status: 'failed', message: event.message || 'worker error' });
     const model = (name: string) => new URL(`models/${name}`, document.baseURI).href;
-    this.send({ type: 'init', detectorUrl: model('yunet_2023mar_dynamic.onnx'), classifierUrl: model('emotionlab_ensemble.onnx') })
+    this.send({
+      type: 'init',
+      detectorUrl: model(MODEL_FILES.detector.name),
+      classifierUrl: model(MODEL_FILES.classifier.name),
+      totalBytes: MODEL_BYTES,
+    })
       .then((r) => r.type === 'ready' && this.update({ status: 'ready', loadMs: r.loadMs }))
       .catch((e: Error) => this.update({ status: 'failed', message: e.message }));
   }

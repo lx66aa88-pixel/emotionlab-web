@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import type { MouseEvent } from 'react';
+import type { CSSProperties, MouseEvent } from 'react';
 import type { Engine } from '../engine.ts';
 import type { FrameResult } from '../lib/pipeline.ts';
-import { smooth } from '../lib/live.ts';
+import { argmax, smooth } from '../lib/live.ts';
+import { EMOTIONS } from '../i18n.ts';
 import type { Lang, Strings } from '../i18n.ts';
 import { InputPreview } from './InputPreview.tsx';
 import { ProbabilityBars, TopLabel } from './ProbabilityBars.tsx';
@@ -35,6 +36,7 @@ interface Props {
 
 export function LivePanel({ engine, ready, lang, t }: Props) {
   const video = useRef<HTMLVideoElement>(null);
+  const frameBox = useRef<HTMLDivElement>(null);
   const loop = useRef<Loop>({
     running: false, stream: null, previous: null, point: null, smoothed: null, lastOk: 0, lastFace: 0, stamps: [],
   });
@@ -70,6 +72,8 @@ export function LivePanel({ engine, ready, lang, t }: Props) {
       video.current!.srcObject = stream;
       await video.current!.play();
       setCamera('on');
+      // On a phone the readout sits below the video: bring the video (and its badge) into view.
+      if (matchMedia('(max-width: 860px)').matches) frameBox.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       loop.current.running = true;
       void run();
     } catch (e) {
@@ -141,9 +145,11 @@ export function LivePanel({ engine, ready, lang, t }: Props) {
     <section className="panel live">
       <div className="stage">
         <div
+          ref={frameBox}
           className={camera === 'on' ? 'video-frame mirror' : 'video-frame mirror idle'}
           onClick={pick}
-          style={{ aspectRatio: video.current?.videoWidth ? `${video.current.videoWidth} / ${video.current.videoHeight}` : '4 / 3' }}
+          // --ar lets CSS cap the height (portrait phone cameras) without distorting the overlay.
+          style={{ '--ar': video.current?.videoWidth ? video.current.videoWidth / video.current.videoHeight : 4 / 3 } as CSSProperties}
         >
           <video ref={video} muted playsInline />
           {frame && (
@@ -162,6 +168,11 @@ export function LivePanel({ engine, ready, lang, t }: Props) {
             </svg>
           )}
           {camera !== 'on' && <div className="video-placeholder">{status}</div>}
+          {camera === 'on' && (
+            <div className={smoothed ? 'live-badge ok' : 'live-badge'} aria-hidden="true">
+              {smoothed ? `${EMOTIONS[lang][argmax(smoothed)]} ${(smoothed[argmax(smoothed)] * 100).toFixed(0)}%` : status}
+            </div>
+          )}
         </div>
         <div className="stage-footer">
           {camera === 'on' ? (

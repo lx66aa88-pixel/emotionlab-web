@@ -9,6 +9,7 @@ import * as ort from 'onnxruntime-web';
 import { resizeLanczos, rgbaToRgb, toGray } from '../src/lib/raster.ts';
 import type { Raster } from '../src/lib/raster.ts';
 import { EmotionPipeline } from '../src/lib/pipeline.ts';
+import { MODEL_FILES } from '../src/lib/models.ts';
 
 interface RefFace {
   id: number;
@@ -88,5 +89,13 @@ test('photo pipeline reproduces the backend: boxes, crops, 48x48 inputs, probabi
       const diff = Math.max(...result.probabilities[i].map((p, k) => Math.abs(p - ref.probabilities[k])));
       assert.ok(diff < 1e-5, `${label}: probability diff ${diff}`);
     });
+  }
+});
+
+test('model sizes used for download progress match the manifest and the files', () => {
+  const manifest = JSON.parse(readFileSync(new URL('manifest.json', models), 'utf8'));
+  for (const { name, bytes } of Object.values(MODEL_FILES)) {
+    assert.equal(manifest.files[name].bytes, bytes, `${name} in manifest.json`);
+    assert.equal(readFileSync(new URL(name, models)).length, bytes, `${name} on disk`);
   }
 });

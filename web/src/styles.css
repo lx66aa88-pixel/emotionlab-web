@@ -309,6 +309,31 @@ button:disabled {
 .video-frame.idle video {
   visibility: hidden;
 }
+/* Keep the camera's aspect ratio but never taller than ~60% of the screen, so a portrait
+   phone camera does not push everything else out of view. */
+.video-frame {
+  aspect-ratio: var(--ar, 4 / 3);
+  width: min(100%, calc(60svh * var(--ar, 4 / 3)));
+  margin-inline: auto;
+}
+/* On narrow screens the readout is below the video, so the top class is shown on it too. */
+.live-badge {
+  display: none;
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  background: rgba(13, 16, 17, 0.82);
+  color: var(--muted);
+  font-size: 14px;
+  pointer-events: none;
+}
+.live-badge.ok {
+  color: var(--signal);
+  font-size: 18px;
+  font-weight: 600;
+}
 .video-placeholder {
   position: absolute;
   inset: 0;
@@ -613,6 +638,9 @@ button:disabled {
 }
 
 @media (max-width: 860px) {
+  .live-badge {
+    display: block;
+  }
   .page {
     padding: 16px 16px 40px;
   }

@@ -91,9 +91,12 @@ function EngineStatus({ state, t }: { state: EngineState; t: (typeof STRINGS)['z
   if (state.status === 'ready') return <span className="engine ready mono">{t.engine.ready(state.loadMs)}</span>;
   if (state.status === 'failed') return <span className="engine failed">{`${t.engine.failed}: ${state.message}`}</span>;
   const pct = state.total ? Math.min(100, (state.loaded / state.total) * 100) : 0;
+  const mb = (bytes: number) => (bytes / 1e6).toFixed(1);
   return (
     <span className="engine loading mono">
-      {t.engine.loading} {pct.toFixed(0)}%
+      {pct >= 100
+        ? t.engine.starting
+        : `${t.engine.loading} ${pct.toFixed(0)}% · ${mb(state.loaded)} / ${mb(state.total)} MB`}
       <span className="progress" style={{ width: `${pct}%` }} />
     </span>
   );

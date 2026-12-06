@@ -9,6 +9,8 @@ import { ProbabilityBars, TopLabel } from './ProbabilityBars.tsx';
 
 const MAX_PIXELS = 25_000_000;
 const SAMPLE = 'samples/sts-135-crew.jpg';
+/** Phones and tablets cannot drag files in, so the drop zone just asks for a tap. */
+const TOUCH = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
 
 type State =
   | { kind: 'idle' }
@@ -95,7 +97,7 @@ export function PhotoPanel({ engine, ready, lang, t }: Props) {
             onFiles(e.dataTransfer.files);
           }}
         >
-          <span className="dropzone-title">{t.photo.dropTitle}</span>
+          <span className="dropzone-title">{TOUCH ? t.photo.dropTitleTouch : t.photo.dropTitle}</span>
           <span className="dropzone-hint">{t.photo.dropHint}</span>
         </button>
         <div className="sample-row">
