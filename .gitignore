@@ -1,0 +1,23 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Dataset and training artefacts: never commit (FER2013 terms, size)
+*.csv
+*.csv.zip
+data/
+checkpoints/
+*.pt
+*.pth
+
+# ONNX weights are distributed separately; models/onnx/manifest.json pins their SHA-256.
+# Rebuild them with tools/export_onnx.py.
+models/onnx/*.onnx
+
+# Web
+node_modules/
+dist/

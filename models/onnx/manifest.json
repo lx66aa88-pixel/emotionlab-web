@@ -1,0 +1,83 @@
+{
+  "labels": [
+    "Angry",
+    "Disgust",
+    "Fear",
+    "Happy",
+    "Sad",
+    "Surprise",
+    "Neutral"
+  ],
+  "labels_zh": [
+    "愤怒",
+    "厌恶",
+    "恐惧",
+    "快乐",
+    "悲伤",
+    "惊喜",
+    "中立"
+  ],
+  "input": {
+    "name": "image",
+    "shape": [
+      "batch",
+      1,
+      48,
+      48
+    ],
+    "dtype": "float32",
+    "preprocessing": "grayscale face crop, pixel / 255, range [0, 1]"
+  },
+  "ensemble": "w32, t3, w16 x (raw, horizontal flip); equal-weight mean of six softmax outputs",
+  "opset": 17,
+  "torch": "2.15.0",
+  "onnx": "1.23.2",
+  "sources": [
+    {
+      "key": "w32",
+      "checkpoint": "t37_w32_s101/best.pt",
+      "epoch": 93,
+      "parameters": 2796263,
+      "sha256": "712b65af54576eb1ad97d502500183eec1d172039d707b01d6ac974c4e3a061f",
+      "state_sha256": "8729863873c3d6dced9d313bca329e3c4ce19f68ccced3df0b987f4703002a91"
+    },
+    {
+      "key": "t3",
+      "checkpoint": "t3_06_unweighted_s42/best.pt",
+      "epoch": 56,
+      "parameters": 700791,
+      "sha256": "4d7103ea4cb39b69ae5358f9767befb4a581d472da7bd348c2715a12a82925f8",
+      "state_sha256": "33efbc37a1ed602cf9ff868beffeefc7c88495cb38c74c1c456ff477ab148874"
+    },
+    {
+      "key": "w16",
+      "checkpoint": "t37_w16_s101/best.pt",
+      "epoch": 97,
+      "parameters": 700791,
+      "sha256": "f4f4eb804aa5d012d5ad14c52dd5060bb5ca7438c88ac42259442b1c1dc70cfd",
+      "state_sha256": "caf48f72a7ccff19592f385b0114e0b844cb07a3f6466dc51c36d01e9f4a107a"
+    }
+  ],
+  "files": {
+    "w32.onnx": {
+      "sha256": "0c74a3d8413fbfbf15ad8ac2594d1a625d3a5996fd9970902cb5571487f63867",
+      "bytes": 11186332,
+      "output": "logits"
+    },
+    "t3.onnx": {
+      "sha256": "00cf03bf43652626a43d3481a2be0df5420b8f04db106aac60a365363c4e3652",
+      "bytes": 2809312,
+      "output": "logits"
+    },
+    "w16.onnx": {
+      "sha256": "28c636f771dcb45aa4d417f81093e8ca374a520cd509bfb497fb83d1b95a2dbf",
+      "bytes": 2809203,
+      "output": "logits"
+    },
+    "emotionlab_ensemble.onnx": {
+      "sha256": "2bed0128bd524787416c1651106f05d2ccd25e601c1450680d4023caf9ef7730",
+      "bytes": 16847091,
+      "output": "probabilities"
+    }
+  }
+}
