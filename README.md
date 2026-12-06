@@ -8,8 +8,9 @@ static web app: photos and camera frames never leave the device.
 
 ![Photo and live modes of the EmotionLab web app](docs/assets/demo.webp)
 
-- **72.6% on FER2013 PublicTest** (2606/3589, macro F1 72.2%) with three small-image
-  ResNet18s and horizontal-flip test-time augmentation, up from 54.2% for the basic CNN.
+- **73.9% on the held-out FER2013 PrivateTest** (2653/3589, macro F1 73.9%), evaluated once
+  after the model was frozen; 72.6% on PublicTest, which was used for model selection. Three
+  small-image ResNet18s with horizontal-flip test-time augmentation; the basic CNN reached 54.2%.
 - **Runs locally in the browser**: YuNet face detection and the ensemble run in a Web Worker
   with ONNX Runtime Web; no server, no upload.
 - **Faithful port, verified**: the browser reproduces the original Python backend's 48×48
@@ -57,7 +58,18 @@ Surprise 0.85, Disgust 0.77, Angry 0.67, Neutral 0.65, Sad 0.63, Fear 0.59. Most
 confusions among Fear, Sad and Neutral.
 
 PublicTest was also used to choose models and epochs, so these numbers are optimistic. The
-held-out PrivateTest split has not been evaluated.
+held-out PrivateTest split was evaluated once, after the ensemble was frozen and never for
+selection ([record](models/onnx/private_test.json)):
+
+| FER2013 PrivateTest, 3,589 images | Correct | Accuracy |
+| --- | ---: | ---: |
+| ResNet18 · t3, raw + flipped | 2526 | 70.4% |
+| ResNet18 · w16, raw + flipped | 2545 | 70.9% |
+| ResNet18 · w32, raw + flipped | 2589 | 72.1% |
+| **Ensemble (the shipped model)** | **2653** | **73.9%** |
+
+Macro F1 on PrivateTest is 73.9%; per class: Happy 0.91, Surprise 0.84, Disgust 0.82,
+Neutral 0.72, Angry 0.67, Sad 0.62, Fear 0.59.
 
 ## How it works
 
@@ -92,7 +104,7 @@ Details: [models/onnx/README.md](models/onnx/README.md) and [web/README.md](web/
 | Path | Contents |
 | --- | --- |
 | `tools/export_onnx.py` | Checkpoint → ONNX export (three models, fused ensemble, YuNet with dynamic input) |
-| `tools/verify_onnx.py` | ONNX vs PyTorch equivalence and PublicTest accuracy |
+| `tools/verify_onnx.py` | ONNX vs PyTorch equivalence, PublicTest accuracy, the one-time PrivateTest evaluation |
 | `models/onnx/` | ONNX weights (ensemble, three single models, YuNet with dynamic input), manifest and verification record |
 | `models/yunet/` | YuNet 2023mar face detector, MIT licensed |
 | `web/` | Vite + React + TypeScript app, Web Worker inference, parity tests |

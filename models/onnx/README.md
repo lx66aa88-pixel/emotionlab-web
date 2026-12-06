@@ -26,6 +26,8 @@ pip install -r tools/requirements.txt
 python tools/export_onnx.py --checkpoints /path/to/EmotionLab/checkpoints
 python tools/verify_onnx.py --checkpoints /path/to/EmotionLab/checkpoints   # ONNX vs PyTorch
 python tools/verify_onnx.py --csv /path/to/icml_face_data.csv               # PublicTest accuracy
+# --split PrivateTest is the one-time final evaluation; it has been run (private_test.json)
+# and refuses to overwrite that record.
 ```
 
 `export_onnx.py` has no dependency on the original project code. It redefines the
@@ -78,6 +80,29 @@ The CSV's SHA-256 matched the frozen manifest. Only PublicTest rows were parsed
 The ensemble predicted the same class as PyTorch on 3589/3589 samples, with a maximum
 probability difference of 7.3e-6. The single-model raw counts match the historical
 T3/T3.7 records.
+
+### FER2013 PrivateTest, final evaluation (2026-12-06)
+
+The original project reserved PrivateTest for an independent final evaluation and never
+read it. It was evaluated exactly once, with the frozen ensemble above, by
+`tools/verify_onnx.py --split PrivateTest`; full results, per-class precision/recall/F1
+and the confusion matrix are in [`private_test.json`](private_test.json). Nothing was
+changed afterwards.
+
+| Model | Correct / 3589 | Accuracy |
+| --- | ---: | ---: |
+| **ONNX `emotionlab_ensemble.onnx`** | **2653** | **73.920312%** |
+| Macro F1 | | 73.865343% |
+| w32, raw / raw+flip | 2543 / 2589 | |
+| t3, raw / raw+flip | 2473 / 2526 | |
+| w16, raw / raw+flip | 2492 / 2545 | |
+
+The script first confirmed that the ONNX files match `manifest.json` and that the data
+is the frozen copy (SHA-256 `814f0782…`). With the owner's approval for this one run,
+the read-lock ACE was lifted from the archive's `icml_face_data.csv.zip` (the CSV
+itself was an iCloud placeholder that would not download), the CSV was extracted to a
+temporary folder, the lock was restored immediately, and the extracted copy was deleted
+after the run. Mode, size and mtime of both archive files were unchanged.
 
 The dataset CSV carries a deliberate `group:everyone deny read` ACL from stage T9.2.1
 to keep PrivateTest isolated. For this check, the owner approved temporarily removing

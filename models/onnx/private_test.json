@@ -1,0 +1,156 @@
+{
+  "split": "PrivateTest",
+  "evaluated_at": "2026-12-06T15:06:57+0900",
+  "note": "First and only PrivateTest evaluation of the frozen T3.8 ensemble. PrivateTest was never used for training, tuning or model selection.",
+  "dataset_sha256": "814f0782aac66709f820dec832c0876d0727cde102c94dd60fd2e519c09dbb63",
+  "model": {
+    "file": "emotionlab_ensemble.onnx",
+    "sha256": "2bed0128bd524787416c1651106f05d2ccd25e601c1450680d4023caf9ef7730"
+  },
+  "onnxruntime": "1.32.0",
+  "samples": 3589,
+  "correct": 2653,
+  "accuracy": 0.7392031206464196,
+  "macro_f1": 0.7386534317230646,
+  "labels": [
+    "Angry",
+    "Disgust",
+    "Fear",
+    "Happy",
+    "Sad",
+    "Surprise",
+    "Neutral"
+  ],
+  "per_class": {
+    "Angry": {
+      "support": 491,
+      "precision": 0.6851063829787234,
+      "recall": 0.6558044806517311,
+      "f1": 0.6701352757544224
+    },
+    "Disgust": {
+      "support": 55,
+      "precision": 0.9111111111111111,
+      "recall": 0.7454545454545455,
+      "f1": 0.8200000000000001
+    },
+    "Fear": {
+      "support": 528,
+      "precision": 0.5965250965250966,
+      "recall": 0.5852272727272727,
+      "f1": 0.5908221797323135
+    },
+    "Happy": {
+      "support": 879,
+      "precision": 0.9151376146788991,
+      "recall": 0.9078498293515358,
+      "f1": 0.9114791547687036
+    },
+    "Sad": {
+      "support": 594,
+      "precision": 0.6125827814569537,
+      "recall": 0.622895622895623,
+      "f1": 0.6176961602671119
+    },
+    "Surprise": {
+      "support": 416,
+      "precision": 0.8575,
+      "recall": 0.8245192307692307,
+      "f1": 0.8406862745098038
+    },
+    "Neutral": {
+      "support": 626,
+      "precision": 0.6911764705882353,
+      "recall": 0.7507987220447284,
+      "f1": 0.7197549770290965
+    }
+  },
+  "confusion_matrix": {
+    "rows": "true label",
+    "columns": "predicted label",
+    "counts": [
+      [
+        322,
+        2,
+        57,
+        9,
+        58,
+        3,
+        40
+      ],
+      [
+        8,
+        41,
+        3,
+        1,
+        1,
+        0,
+        1
+      ],
+      [
+        57,
+        0,
+        309,
+        12,
+        79,
+        30,
+        41
+      ],
+      [
+        11,
+        0,
+        14,
+        798,
+        15,
+        14,
+        27
+      ],
+      [
+        42,
+        1,
+        67,
+        15,
+        370,
+        3,
+        96
+      ],
+      [
+        7,
+        0,
+        39,
+        16,
+        6,
+        343,
+        5
+      ],
+      [
+        23,
+        1,
+        29,
+        21,
+        75,
+        7,
+        470
+      ]
+    ]
+  },
+  "single_models": {
+    "w32": {
+      "raw_correct": 2543,
+      "raw_flip_correct": 2589
+    },
+    "t3": {
+      "raw_correct": 2473,
+      "raw_flip_correct": 2526
+    },
+    "w16": {
+      "raw_correct": 2492,
+      "raw_flip_correct": 2545
+    }
+  },
+  "public_test_for_reference": {
+    "correct": 2606,
+    "accuracy": 0.7261075508498189,
+    "macro_f1": 0.7219539014459306
+  }
+}

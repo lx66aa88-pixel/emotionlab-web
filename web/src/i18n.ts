@@ -10,7 +10,7 @@ const zh = {
   tagline: '七类人脸表情识别，完全在浏览器里运行',
   intro:
     '照片和摄像头画面只在这台设备上处理，不会上传。检测、裁剪和推理沿用原 Python 后端的算法，测试中逐像素一致，模型是三个残差网络加翻转视图的融合。',
-  badges: ['PublicTest 准确率 72.6%', '图像不离开设备', 'ONNX Runtime Web'],
+  badges: ['留出测试集准确率 73.9%', '图像不离开设备', 'ONNX Runtime Web'],
   tabs: { photo: '照片', live: '实时' },
   engine: {
     loading: '正在加载模型',
@@ -77,7 +77,7 @@ const zh = {
     classNote: '恐惧、悲伤、中立之间最容易混淆；厌恶的测试样本只有 56 张，分数波动较大。',
     limitsTitle: '局限',
     limits: [
-      'PublicTest 在训练过程中也用来挑选模型和轮次，72.6% 偏乐观；留出的 PrivateTest 还没有评估。',
+      'PublicTest 在训练过程中也用来挑选模型和轮次，72.6% 偏乐观；模型冻结后在留出的 PrivateTest 上只评估过一次，准确率 73.9%（2653/3589），Macro F1 73.9%。',
       'FER2013 是 48×48 的网络灰度图，标签有噪声，各类别样本很不均衡。',
       '在普通照片和摄像头画面上的准确率没有单独验证过，光线、角度、遮挡和人群差异都会影响结果。',
       '表情类别不等于真实情绪，请不要用于评判、筛选或监控他人。',
@@ -102,7 +102,7 @@ const en: typeof zh = {
   tagline: 'Seven-class facial expression recognition that runs entirely in your browser',
   intro:
     'Photos and camera frames are processed on this device and never uploaded. Detection, cropping and inference follow the original Python backend and match it pixel for pixel in tests; the classifier is a three-model residual ensemble with flip test-time augmentation.',
-  badges: ['72.6% PublicTest accuracy', 'Images stay on device', 'ONNX Runtime Web'],
+  badges: ['73.9% held-out test accuracy', 'Images stay on device', 'ONNX Runtime Web'],
   tabs: { photo: 'Photo', live: 'Live' },
   engine: {
     loading: 'Loading models',
@@ -169,7 +169,7 @@ const en: typeof zh = {
     classNote: 'Fear, Sad and Neutral are confused most often; Disgust has only 56 test images, so its score is noisy.',
     limitsTitle: 'Limitations',
     limits: [
-      'PublicTest was also used to pick models and epochs, so 72.6% is optimistic; the held-out PrivateTest has not been evaluated yet.',
+      'PublicTest was also used to pick models and epochs, so 72.6% is optimistic. The held-out PrivateTest was evaluated once, after the model was frozen: 73.9% (2653/3589), macro F1 73.9%.',
       'FER2013 consists of 48×48 grayscale web images with noisy labels and strongly imbalanced classes.',
       'Accuracy on everyday photos and webcam frames has not been validated; lighting, pose, occlusion and demographics all affect results.',
       'An expression category is not an emotion. Do not use this to judge, screen or monitor people.',

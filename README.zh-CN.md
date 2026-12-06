@@ -7,7 +7,7 @@
 
 ![EmotionLab 网页的照片模式](docs/assets/photo-zh.webp)
 
-- **FER2013 PublicTest 准确率 72.6%**（2606/3589，Macro F1 72.2%）：三个小图 ResNet18 加水平翻转测试时增强，基础 CNN 是 54.2%。
+- **留出测试集 FER2013 PrivateTest 准确率 73.9%**（2653/3589，Macro F1 73.9%），模型冻结后只评估了这一次；参与过选模的 PublicTest 上是 72.6%。模型是三个小图 ResNet18 加水平翻转测试时增强，基础 CNN 是 54.2%。
 - **在浏览器本地运行**：YuNet 人脸检测和融合模型都在 Web Worker 里由 ONNX Runtime Web 执行，没有服务器，也不上传。
 - **移植结果经过验证**：浏览器生成的 48×48 模型输入和原 Python 后端逐字节相同；ONNX 融合模型在全部 3589 张 PublicTest 图上与 PyTorch 预测完全一致。
 
@@ -43,7 +43,16 @@ python tools/verify_onnx.py --checkpoints /path/to/checkpoints
 
 单模型只统计原图。融合模型各类别 F1：快乐 0.89、惊喜 0.85、厌恶 0.77、愤怒 0.67、中立 0.65、悲伤 0.63、恐惧 0.59。错误主要集中在恐惧、悲伤、中立之间。
 
-PublicTest 在训练过程中也用来挑选模型和轮次，所以这些数字偏乐观；留出的 PrivateTest 还没有评估。
+PublicTest 在训练过程中也用来挑选模型和轮次，所以这些数字偏乐观。留出的 PrivateTest 在融合模型冻结之后只评估了一次，从没用于选模（[评测记录](models/onnx/private_test.json)）：
+
+| FER2013 PrivateTest，3589 张 | 答对 | 准确率 |
+| --- | ---: | ---: |
+| ResNet18 · t3，原图 + 翻转 | 2526 | 70.4% |
+| ResNet18 · w16，原图 + 翻转 | 2545 | 70.9% |
+| ResNet18 · w32，原图 + 翻转 | 2589 | 72.1% |
+| **融合模型（网页里用的就是它）** | **2653** | **73.9%** |
+
+PrivateTest 上 Macro F1 为 73.9%，各类别 F1：快乐 0.91、惊喜 0.84、厌恶 0.82、中立 0.72、愤怒 0.67、悲伤 0.62、恐惧 0.59。
 
 ## 工作原理
 
@@ -80,7 +89,7 @@ flowchart LR
 | 路径 | 内容 |
 | --- | --- |
 | `tools/export_onnx.py` | PyTorch 权重 → ONNX（三个单模型、融合模型、动态尺寸的 YuNet） |
-| `tools/verify_onnx.py` | ONNX 与 PyTorch 的等价性检查、PublicTest 准确率 |
+| `tools/verify_onnx.py` | ONNX 与 PyTorch 的等价性检查、PublicTest 准确率、一次性的 PrivateTest 评测 |
 | `models/onnx/` | ONNX 权重（融合模型、三个单模型、动态尺寸的 YuNet）、导出清单和验证记录 |
 | `models/yunet/` | YuNet 2023mar 人脸检测器，MIT 许可 |
 | `web/` | Vite + React + TypeScript 网页，Web Worker 推理，对照测试 |
