@@ -1,0 +1,31 @@
+{
+  "name": "emotionlab-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "models": "mkdir -p public/models && cp ../models/onnx/emotionlab_ensemble.onnx ../models/onnx/yunet_2023mar_dynamic.onnx public/models/",
+    "predev": "npm run models",
+    "dev": "vite",
+    "prebuild": "npm run models",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node --test 'tests/**/*.test.ts'",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "onnxruntime-web": "^1.31.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/pngjs": "^6.0.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "pngjs": "^7.0.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}

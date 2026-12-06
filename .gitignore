@@ -21,3 +21,6 @@ models/onnx/*.onnx
 # Web
 node_modules/
 dist/
+
+# Web: model copies made by `npm run models`
+web/public/models/

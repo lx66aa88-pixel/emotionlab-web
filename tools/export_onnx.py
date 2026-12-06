@@ -8,6 +8,9 @@ Writes to --out (default: models/onnx):
   emotionlab_ensemble.onnx       all three models on the raw and the horizontally
                                  flipped image; the six softmax outputs are averaged
                                  with equal weight -> probabilities [N,7]
+  yunet_2023mar_dynamic.onnx     the YuNet face detector (models/yunet, MIT) with its
+                                 fixed 640x640 input relaxed to any H x W, so the
+                                 browser can run it at the same sizes OpenCV does
   manifest.json                  SHA-256 digests, sources and the I/O contract
 
 Each checkpoint is checked against the frozen T3.8 manifest of the original
@@ -46,6 +49,32 @@ MODELS = (
      'sha256': 'f4f4eb804aa5d012d5ad14c52dd5060bb5ca7438c88ac42259442b1c1dc70cfd',
      'state_sha256': 'caf48f72a7ccff19592f385b0114e0b844cb07a3f6466dc51c36d01e9f4a107a'},
 )
+
+
+YUNET = ROOT / 'models/yunet/face_detection_yunet_2023mar.onnx'
+YUNET_SHA256 = '8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4'
+YUNET_OUT = 'yunet_2023mar_dynamic.onnx'
+
+
+def export_yunet(source, path):
+    """Copy YuNet with symbolic input H/W. Its Reshape targets are [1,-1,C] and its
+    Resize nodes use scale factors, so no weight or node changes are needed; the
+    input must be zero-padded to multiples of 32, as OpenCV's FaceDetectorYN does."""
+    import onnx
+    if file_sha256(source) != YUNET_SHA256:
+        raise ValueError('YuNet SHA-256 differs from the pinned 2023mar release: %s' % source)
+    model = onnx.load(str(source))
+    dims = model.graph.input[0].type.tensor_type.shape.dim
+    for dim, name in ((dims[2], 'height'), (dims[3], 'width')):
+        dim.ClearField('dim_value')
+        dim.dim_param = name
+    for output in model.graph.output:
+        cells = output.type.tensor_type.shape.dim[1]
+        cells.ClearField('dim_value')
+        cells.dim_param = 'cells_' + output.name.split('_')[1]
+    del model.graph.value_info[:]
+    onnx.checker.check_model(model, full_check=True)
+    onnx.save(model, str(path))
 
 
 class ResidualBlock(nn.Module):
@@ -169,6 +198,7 @@ def main(argv=None):
     parser.add_argument('--checkpoints', required=True, type=Path,
                         help='folder holding t3_06_unweighted_s42/, t37_w16_s101/, t37_w32_s101/')
     parser.add_argument('--out', type=Path, default=ROOT / 'models/onnx', help='output folder')
+    parser.add_argument('--yunet', type=Path, default=YUNET, help='YuNet 2023mar ONNX (default: models/yunet)')
     args = parser.parse_args(argv)
 
     import onnx  # imported late so --help works without it
@@ -191,6 +221,14 @@ def main(argv=None):
             onnx.checker.check_model(onnx.load(str(path)))
             files[name] = {'sha256': file_sha256(path), 'bytes': path.stat().st_size, 'output': output}
             print('wrote %-26s %6.2f MB  onnx.checker OK' % (name, path.stat().st_size / 1e6))
+    try:
+        export_yunet(args.yunet, args.out / YUNET_OUT)
+    except ValueError as exc:
+        sys.exit('error: %s' % exc)
+    path = args.out / YUNET_OUT
+    files[YUNET_OUT] = {'sha256': file_sha256(path), 'bytes': path.stat().st_size,
+                        'output': 'cls/obj/bbox/kps at strides 8, 16, 32'}
+    print('wrote %-26s %6.2f MB  onnx.checker OK' % (YUNET_OUT, path.stat().st_size / 1e6))
 
     manifest = {
         'labels': list(LABELS), 'labels_zh': list(LABELS_ZH),
@@ -200,6 +238,9 @@ def main(argv=None):
         'opset': OPSET, 'torch': torch.__version__, 'onnx': onnx.__version__,
         'sources': [{k: s[k] for k in ('key', 'checkpoint', 'epoch', 'parameters', 'sha256', 'state_sha256')}
                     for s in MODELS],
+        'detector': {'source': 'models/yunet/face_detection_yunet_2023mar.onnx', 'sha256': YUNET_SHA256,
+                     'license': 'MIT (models/yunet/LICENSE)',
+                     'input': 'BGR float32 0..255, [1,3,H,W], H and W zero-padded to multiples of 32'},
         'files': files,
     }
     (args.out / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')

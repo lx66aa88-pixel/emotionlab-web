@@ -58,6 +58,12 @@
       "state_sha256": "caf48f72a7ccff19592f385b0114e0b844cb07a3f6466dc51c36d01e9f4a107a"
     }
   ],
+  "detector": {
+    "source": "models/yunet/face_detection_yunet_2023mar.onnx",
+    "sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+    "license": "MIT (models/yunet/LICENSE)",
+    "input": "BGR float32 0..255, [1,3,H,W], H and W zero-padded to multiples of 32"
+  },
   "files": {
     "w32.onnx": {
       "sha256": "0c74a3d8413fbfbf15ad8ac2594d1a625d3a5996fd9970902cb5571487f63867",
@@ -78,6 +84,11 @@
       "sha256": "2bed0128bd524787416c1651106f05d2ccd25e601c1450680d4023caf9ef7730",
       "bytes": 16847091,
       "output": "probabilities"
+    },
+    "yunet_2023mar_dynamic.onnx": {
+      "sha256": "21642bd2e3f563a5ff4245f72ff8411c590e764ed8a301b9a9f8111ef551348d",
+      "bytes": 229746,
+      "output": "cls/obj/bbox/kps at strides 8, 16, 32"
     }
   }
 }
