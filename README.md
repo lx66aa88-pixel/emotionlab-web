@@ -123,11 +123,10 @@ monitor people.
 
 ## Background
 
-EmotionLab began as a four-person university course project in autumn 2026, where the
-models were trained and a local exhibit app was built
-([original archive](https://github.com/lx66aa88-pixel/EmotionLab)). This repository rebuilds the
-inference side for open source: verified ONNX export, a browser-only app and the tests that
-tie them to the original.
+The models were trained in EmotionLab, a university course project from autumn 2026
+([original archive](https://github.com/lx66aa88-pixel/EmotionLab)). This repository is an
+independent open-source rebuild of its inference side, made after the course project ended:
+verified ONNX export, a browser-only app and the tests that tie them to the original.
 
 ## Credits and license
 

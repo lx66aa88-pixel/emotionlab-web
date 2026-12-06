@@ -103,7 +103,7 @@ flowchart LR
 
 ## 项目来历
 
-EmotionLab 起源于 2026 年秋季的一个四人大学课程项目，模型训练和本地展览应用都在那时完成（[原始归档](https://github.com/lx66aa88-pixel/EmotionLab)）。这个仓库为开源重建了推理部分：经过验证的 ONNX 导出、纯浏览器应用，以及把两者和原版联系起来的测试。
+模型训练于 2026 年秋季的大学课程项目 EmotionLab（[原始归档](https://github.com/lx66aa88-pixel/EmotionLab)）。这个仓库是课程项目结项后独立完成的开源重建，只包含推理部分：经过验证的 ONNX 导出、纯浏览器应用，以及把两者和原版联系起来的测试。
 
 ## 致谢与许可
 
