@@ -87,7 +87,7 @@ flowchart LR
 | Mode | Behaviour |
 | --- | --- |
 | Photo | Detects up to 32 faces, shows each face's 48×48 model input and seven probabilities. |
-| Live | Samples the camera at up to 960 px, follows one face (IoU ≥ 0.15, click to switch), skips blurry or dark crops, smooths probabilities with an EMA (α = 0.45). 10–13 fps with a 640×480 camera on an Apple-silicon Mac (single-threaded WASM). Add `?debug=1` to the URL to see per-frame timing (p50/p95, detection vs classification) on your own device. |
+| Live | Samples the camera at up to 960 px, follows one face (IoU ≥ 0.15, click to switch), skips blurry or dark crops, smooths probabilities with an EMA (α = 0.45). While a face is followed, the next frame is searched only in a small window around its last box (about 5 ms instead of 40 ms), with a full-frame scan every 0.5–2 s; about 15 fps with a 640×480 camera on an M1 Pro Mac (single-threaded WASM). Add `?debug=1` to the URL to see per-frame timing (p50/p95, detection vs classification) on your own device. |
 
 ## Verification
 
